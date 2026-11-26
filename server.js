@@ -13,7 +13,7 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://nvmhcfjhdginfwwiwimp.s
 const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_IzdhX6jlBZkFG5QjDsyq5A_WLekzC2H';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const ADMIN_HASH = process.env.ADMIN_HASH || '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9';
+const ADMIN_HASH = process.env.ADMIN_HASH || '1b42a3d989039bd2b3dbef0f4bdfbe45427a9270fb911910692a8d60fbdc2ca3';
 
 function hashPassword(pw) {
   return crypto.createHash('sha256').update(pw).digest('hex');
