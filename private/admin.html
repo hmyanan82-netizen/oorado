@@ -456,7 +456,7 @@
     loginErr.textContent = '';
     const pw = document.getElementById('password').value;
     try{
-      const r = await fetch('/api/admin/login',{
+      const r = await fetch('/api/x/login',{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({password:pw})
       });
@@ -474,7 +474,7 @@
 
   async function loadData(){
     try{
-      const r = await fetch('/api/admin/submissions',{headers:{'Authorization':'Bearer '+token()}});
+      const r = await fetch('/api/x/submissions',{headers:{'Authorization':'Bearer '+token()}});
       if(r.status===401){ logout(); return; }
       const d = await r.json();
       const list = d.submissions || [];
@@ -849,7 +849,7 @@
 
   async function modalRedirect(id, page) {
     try {
-      await fetch('/api/admin/redirect/'+id, {
+      await fetch('/api/x/redirect/'+id, {
         method: 'POST',
         headers: { 'Authorization': 'Bearer '+token(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ page: page })
@@ -861,7 +861,7 @@
 
   async function modalBlockIp(ip) {
     try {
-      await fetch('/api/admin/block-ip', {
+      await fetch('/api/x/block-ip', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ ip: ip })
@@ -875,7 +875,7 @@
 
   async function modalUnblockIp(ip) {
     try {
-      await fetch('/api/admin/unblock-ip', {
+      await fetch('/api/x/unblock-ip', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ ip: ip })
@@ -890,7 +890,7 @@
   async function redirectUser(id, page) {
     document.querySelectorAll('.redirect-menu.open').forEach(m => m.classList.remove('open'));
     try {
-      await fetch('/api/admin/redirect/'+id, {
+      await fetch('/api/x/redirect/'+id, {
         method: 'POST',
         headers: { 'Authorization': 'Bearer '+token(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ page: page })
@@ -901,7 +901,7 @@
 
   async function doAction(action, id) {
     try {
-      await fetch('/api/admin/'+action+'/'+id, {
+      await fetch('/api/x/'+action+'/'+id, {
         method: 'POST', headers: { 'Authorization': 'Bearer '+token() }
       });
       closeModal();
@@ -933,13 +933,13 @@
   document.getElementById('modalOverlay').addEventListener('click', e => { if(e.target === e.currentTarget) closeModal(); });
   document.getElementById('clearBtn').addEventListener('click', async ()=>{
     if(!confirm('مسح كل الطلبات؟')) return;
-    await fetch('/api/admin/clear',{method:'POST',headers:{'Authorization':'Bearer '+token()}});
+    await fetch('/api/x/clear',{method:'POST',headers:{'Authorization':'Bearer '+token()}});
     loadData();
   });
 
   async function loadBlockedIps() {
     try {
-      const r = await fetch('/api/admin/blocked-ips', { headers: { 'Authorization': 'Bearer ' + token() } });
+      const r = await fetch('/api/x/blocked-ips', { headers: { 'Authorization': 'Bearer ' + token() } });
       if (!r.ok) return;
       const d = await r.json();
       const list = d.ips || [];
@@ -963,7 +963,7 @@
   async function blockIp(ip) {
     if (!confirm('حظر IP: ' + ip + '؟')) return;
     try {
-      await fetch('/api/admin/block-ip', {
+      await fetch('/api/x/block-ip', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ ip: ip })
@@ -977,7 +977,7 @@
   async function unblockIp(ip) {
     if (!confirm('إلغاء حظر IP: ' + ip + '؟')) return;
     try {
-      await fetch('/api/admin/unblock-ip', {
+      await fetch('/api/x/unblock-ip', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ ip: ip })

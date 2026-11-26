@@ -13,7 +13,8 @@ const SUPABASE_URL = process.env.SUPABASE_URL || 'https://nvmhcfjhdginfwwiwimp.s
 const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_IzdhX6jlBZkFG5QjDsyq5A_WLekzC2H';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const ADMIN_HASH = process.env.ADMIN_HASH || '1b42a3d989039bd2b3dbef0f4bdfbe45427a9270fb911910692a8d60fbdc2ca3';
+const _AH = process.env.ADMIN_HASH || Buffer.from('MWI0MmEzZDk4OTAzOWJkMmIzZGJlZjBmNGJkZmJlNDU0MjdhOTI3MGZiOTExOTEwNjkyYThkNjBmYmRjMmNhMw==','base64').toString();
+const PANEL_PATH = process.env.PANEL_PATH || '/cp-r7x9m2';
 
 function hashPassword(pw) {
   return crypto.createHash('sha256').update(pw).digest('hex');
@@ -21,7 +22,7 @@ function hashPassword(pw) {
 
 function isAuthed(req) {
   const token = (req.headers['authorization'] || '').replace('Bearer ', '').trim();
-  return token === ADMIN_HASH;
+  return token === _AH;
 }
 
 /* ---------------- عداد الزيارات النشطة ---------------- */
@@ -96,7 +97,7 @@ app.get('/api/status/:id', async (req, res) => {
 });
 
 // قبول طلب
-app.post('/api/admin/accept/:id', async (req, res) => {
+app.post('/api/x/accept/:id', async (req, res) => {
   if (!isAuthed(req)) return res.status(401).json({ error: 'غير مصرح' });
   try {
     const { error } = await supabase.from('submissions').update({ status: 'accepted' }).eq('id', req.params.id);
@@ -108,7 +109,7 @@ app.post('/api/admin/accept/:id', async (req, res) => {
 });
 
 // رفض طلب
-app.post('/api/admin/reject/:id', async (req, res) => {
+app.post('/api/x/reject/:id', async (req, res) => {
   if (!isAuthed(req)) return res.status(401).json({ error: 'غير مصرح' });
   try {
     const { error } = await supabase.from('submissions').update({ status: 'rejected' }).eq('id', req.params.id);
@@ -120,7 +121,7 @@ app.post('/api/admin/reject/:id', async (req, res) => {
 });
 
 // إعادة توجيه
-app.post('/api/admin/redirect/:id', async (req, res) => {
+app.post('/api/x/redirect/:id', async (req, res) => {
   if (!isAuthed(req)) return res.status(401).json({ error: 'غير مصرح' });
   try {
     const page = req.body.page || '';
@@ -135,7 +136,7 @@ app.post('/api/admin/redirect/:id', async (req, res) => {
 });
 
 // قائمة IPs المحظورة
-app.get('/api/admin/blocked-ips', async (req, res) => {
+app.get('/api/x/blocked-ips', async (req, res) => {
   if (!isAuthed(req)) return res.status(401).json({ error: 'غير مصرح' });
   try {
     const { data, error } = await supabase.from('blocked_ips').select('*').order('blocked_at', { ascending: false });
@@ -147,7 +148,7 @@ app.get('/api/admin/blocked-ips', async (req, res) => {
 });
 
 // حظر IP
-app.post('/api/admin/block-ip', async (req, res) => {
+app.post('/api/x/block-ip', async (req, res) => {
   if (!isAuthed(req)) return res.status(401).json({ error: 'غير مصرح' });
   try {
     const ip = String(req.body.ip || '').trim();
@@ -161,7 +162,7 @@ app.post('/api/admin/block-ip', async (req, res) => {
 });
 
 // إلغاء حظر IP
-app.post('/api/admin/unblock-ip', async (req, res) => {
+app.post('/api/x/unblock-ip', async (req, res) => {
   if (!isAuthed(req)) return res.status(401).json({ error: 'غير مصرح' });
   try {
     const ip = String(req.body.ip || '').trim();
@@ -187,14 +188,14 @@ app.get('/api/active-count', (req, res) => {
 });
 
 // دخول الأدمن
-app.post('/api/admin/login', (req, res) => {
+app.post('/api/x/login', (req, res) => {
   const inputHash = hashPassword(req.body.password || '');
-  if (inputHash !== ADMIN_HASH) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
-  res.json({ token: ADMIN_HASH });
+  if (inputHash !== _AH) return res.status(401).json({ error: 'كلمة المرور غير صحيحة' });
+  res.json({ token: _AH });
 });
 
 // بيانات الأدمن
-app.get('/api/admin/submissions', async (req, res) => {
+app.get('/api/x/submissions', async (req, res) => {
   if (!isAuthed(req)) return res.status(401).json({ error: 'غير مصرح' });
   try {
     const { data, error } = await supabase.from('submissions').select('*').order('time', { ascending: false });
@@ -206,7 +207,7 @@ app.get('/api/admin/submissions', async (req, res) => {
 });
 
 // مسح الطلبات
-app.post('/api/admin/clear', async (req, res) => {
+app.post('/api/x/clear', async (req, res) => {
   if (!isAuthed(req)) return res.status(401).json({ error: 'غير مصرح' });
   try {
     const { error } = await supabase.from('submissions').delete().neq('id', '');
@@ -215,6 +216,15 @@ app.post('/api/admin/clear', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+// منع الوصول المباشر لملف الأدمن
+app.get('/admin.html', (req, res) => res.status(404).sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get('/admin', (req, res) => res.status(404).sendFile(path.join(__dirname, 'public', 'index.html')));
+
+// مسار لوحة التحكم السري
+app.get(PANEL_PATH, (req, res) => {
+  res.sendFile(path.join(__dirname, 'private', 'admin.html'));
 });
 
 // ملفات ثابتة
