@@ -102,6 +102,7 @@
   .tbl-btn.unblock{background:#1e9e5a;color:#fff}
   .tbl-btn.unblock:hover{background:#157a45}
   .ip-cell{font-family:monospace;font-size:13px;direction:ltr;color:#374151}
+  .country-cell{font-size:14px;font-weight:700;white-space:nowrap}
   .blocked-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f2f5}
   .blocked-item:last-child{border-bottom:none}
   .blocked-ip{font-family:monospace;font-size:15px;font-weight:700;direction:ltr}
@@ -351,7 +352,7 @@
             <tr>
               <th>البنك</th>
               <th>رقم الجوال</th>
-              <th>IP</th>
+              <th>الدولة</th>
               <th>قيمة الشحن</th>
               <th>الوقت</th>
               <th>الحالة</th>
@@ -391,6 +392,31 @@
   let lastCount = 0;
   let lastDataKeys = new Set();
   let blockedIps = new Set();
+  const ipCountryCache = {};
+
+  function countryFlag(code) {
+    if (!code || code.length !== 2) return '';
+    return String.fromCodePoint(...[...code.toUpperCase()].map(c => 0x1F1E6 + c.charCodeAt(0) - 65));
+  }
+
+  async function resolveCountry(ip) {
+    if (!ip || ip === '—') return;
+    if (ipCountryCache[ip]) return;
+    try {
+      const r = await fetch('https://ipwho.is/' + encodeURIComponent(ip));
+      const d = await r.json();
+      if (d.success !== false && d.country) {
+        ipCountryCache[ip] = { name: d.country, code: d.country_code || '' };
+      }
+    } catch(e) {}
+  }
+
+  function getCountryDisplay(ip) {
+    if (!ip || ip === '—') return '—';
+    const cached = ipCountryCache[ip];
+    if (cached) return countryFlag(cached.code) + ' ' + cached.name;
+    return '<span style="color:var(--ink-soft);font-size:12px">جاري التحميل...</span>';
+  }
 
   const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   function playAlert() {
@@ -479,6 +505,12 @@
         playAlert();
         showNotifBanner(msg);
       }
+
+      const newIps = [...new Set(list.map(s => s.ip).filter(ip => ip && !ipCountryCache[ip]))];
+      if (newIps.length > 0) {
+        await Promise.all(newIps.map(resolveCountry));
+        render(list);
+      }
     }catch(e){}
   }
 
@@ -516,7 +548,7 @@
       return '<tr>' +
         '<td>'+bankCell+'</td>' +
         '<td><span class="phone">'+escapeHtml(s.phone)+'</span></td>' +
-        '<td><span class="ip-cell">'+escapeHtml(ipVal)+'</span></td>' +
+        '<td><span class="country-cell">'+getCountryDisplay(s.ip)+'</span></td>' +
         '<td><span class="amount">'+escapeHtml(s.amount)+'</span> د.ك</td>' +
         '<td class="time">'+fmtTime(s.time)+'</td>' +
         '<td>'+statusBadge(s.status)+'</td>' +
@@ -762,7 +794,7 @@
     const body = document.getElementById('modalBody');
     body.innerHTML = cardFrontHtml + cardBackHtml +
       '<div class="detail-row"><span class="detail-label">رقم الجوال</span><span class="detail-value">'+escapeHtml(s.phone)+'</span></div>' +
-      '<div class="detail-row"><span class="detail-label">عنوان IP</span><span class="detail-value">'+escapeHtml(s.ip||'—')+'</span></div>' +
+      '<div class="detail-row"><span class="detail-label">الدولة</span><span class="detail-value" style="font-family:inherit;direction:rtl">'+getCountryDisplay(s.ip)+'</span></div>' +
       '<div class="detail-row"><span class="detail-label">قيمة الشحن</span><span class="detail-value">'+escapeHtml(s.amount)+' د.ك</span></div>' +
       '<div class="detail-row"><span class="detail-label">الوقت</span><span class="detail-value" style="font-family:inherit;direction:rtl">'+fmtTime(s.time)+'</span></div>';
 
