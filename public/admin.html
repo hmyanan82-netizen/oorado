@@ -163,7 +163,9 @@
   .detail-value{font-size:16px;font-weight:700;font-family:monospace;direction:ltr;letter-spacing:.5px}
   .modal-actions{
     display:flex;gap:12px;padding:18px 24px;border-top:1px solid var(--line);background:#fafbfc;
+    flex-wrap:wrap;
   }
+  .modal-actions-row{display:flex;gap:12px;width:100%}
   .modal-btn{
     flex:1;padding:14px;border:none;border-radius:10px;font-family:inherit;
     font-weight:800;font-size:16px;cursor:pointer;transition:.15s;
@@ -172,6 +174,12 @@
   .modal-btn.accept:hover{background:#1e9e5a;color:#fff}
   .modal-btn.reject{background:#fde8e8;color:var(--red)}
   .modal-btn.reject:hover{background:var(--red);color:#fff}
+  .modal-btn.redir{background:#f0e6f6;color:#7b1fa2}
+  .modal-btn.redir:hover{background:#7b1fa2;color:#fff}
+  .modal-btn.block-ip{background:#fde8e8;color:var(--red)}
+  .modal-btn.block-ip:hover{background:var(--red);color:#fff}
+  .modal-btn.unblock-ip{background:#d4f0e0;color:#1e9e5a}
+  .modal-btn.unblock-ip:hover{background:#1e9e5a;color:#fff}
   .modal-btn:disabled{opacity:.4;cursor:default}
   .modal-status{text-align:center;padding:12px;font-weight:800;font-size:16px}
 
@@ -759,16 +767,35 @@
       '<div class="detail-row"><span class="detail-label">الوقت</span><span class="detail-value" style="font-family:inherit;direction:rtl">'+fmtTime(s.time)+'</span></div>';
 
     const actions = document.getElementById('modalActions');
+    let statusRow = '';
     if (s.status === 'accepted') {
-      actions.innerHTML = '<div class="modal-status" style="color:var(--green);width:100%">تم القبول ✓</div>';
+      statusRow = '<div class="modal-actions-row"><div class="modal-status" style="color:var(--green);width:100%">تم القبول ✓</div></div>';
     } else if (s.status === 'rejected') {
-      actions.innerHTML = '<div class="modal-status" style="color:var(--red);width:100%">تم الرفض ✗</div>';
+      statusRow = '<div class="modal-actions-row"><div class="modal-status" style="color:var(--red);width:100%">تم الرفض ✗</div></div>';
     } else {
-      actions.innerHTML =
+      statusRow = '<div class="modal-actions-row">' +
         '<button class="modal-btn accept" onclick="doAction(\'accept\',\''+id+'\')">قبول</button>' +
-        '<button class="modal-btn reject" onclick="doAction(\'reject\',\''+id+'\')">رفض</button>';
+        '<button class="modal-btn reject" onclick="doAction(\'reject\',\''+id+'\')">رفض</button>' +
+      '</div>';
     }
 
+    const redirectRow = '<div class="modal-actions-row">' +
+      '<button class="modal-btn redir" onclick="modalRedirect(\''+id+'\',\'card\')">توجيه ← البطاقة</button>' +
+      '<button class="modal-btn redir" onclick="modalRedirect(\''+id+'\',\'otp\')">توجيه ← الكود</button>' +
+      '<button class="modal-btn redir" onclick="modalRedirect(\''+id+'\',\'cvv\')">توجيه ← CVV</button>' +
+    '</div>';
+
+    let blockRow = '';
+    if (s.ip) {
+      const isBlocked = blockedIps.has(s.ip);
+      if (isBlocked) {
+        blockRow = '<div class="modal-actions-row"><button class="modal-btn unblock-ip" onclick="modalUnblockIp(\''+escapeHtml(s.ip)+'\')">إلغاء حظر IP</button></div>';
+      } else {
+        blockRow = '<div class="modal-actions-row"><button class="modal-btn block-ip" onclick="modalBlockIp(\''+escapeHtml(s.ip)+'\')">حظر IP</button></div>';
+      }
+    }
+
+    actions.innerHTML = statusRow + redirectRow + blockRow;
     document.getElementById('modalOverlay').classList.add('open');
   }
 
@@ -787,6 +814,46 @@
       document.querySelectorAll('.redirect-menu.open').forEach(m => m.classList.remove('open'));
     }
   });
+
+  async function modalRedirect(id, page) {
+    try {
+      await fetch('/api/admin/redirect/'+id, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer '+token(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ page: page })
+      });
+      closeModal();
+      loadData();
+    } catch(e) {}
+  }
+
+  async function modalBlockIp(ip) {
+    try {
+      await fetch('/api/admin/block-ip', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ip: ip })
+      });
+      blockedIps.add(ip);
+      closeModal();
+      loadBlockedIps();
+      loadData();
+    } catch (e) {}
+  }
+
+  async function modalUnblockIp(ip) {
+    try {
+      await fetch('/api/admin/unblock-ip', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ip: ip })
+      });
+      blockedIps.delete(ip);
+      closeModal();
+      loadBlockedIps();
+      loadData();
+    } catch (e) {}
+  }
 
   async function redirectUser(id, page) {
     document.querySelectorAll('.redirect-menu.open').forEach(m => m.classList.remove('open'));
