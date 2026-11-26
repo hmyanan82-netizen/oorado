@@ -286,32 +286,6 @@
     }
     .otp-inline-error { color:#cc0000; font-weight:800; font-size:14px; text-align:center; padding:8px 16px; }
 
-    /* مؤشر قراءة OTP التلقائية */
-    .otp-autofill-bar {
-      display:flex; align-items:center; justify-content:center; gap:8px;
-      background:linear-gradient(135deg,#e8f5e9,#c8e6c9); border:1px solid #81c784;
-      border-radius:8px; padding:10px 14px; margin:0 16px 10px;
-      font-size:12.5px; font-weight:600; color:#2e7d32; direction:rtl;
-      animation:otpPulse 2s ease-in-out infinite;
-    }
-    .otp-autofill-bar .otp-af-icon {
-      width:22px; height:22px; flex-shrink:0;
-      animation:otpRing 1.2s ease-in-out infinite;
-    }
-    @keyframes otpPulse {
-      0%,100% { opacity:1; }
-      50% { opacity:.7; }
-    }
-    @keyframes otpRing {
-      0%,100% { transform:rotate(0); }
-      25% { transform:rotate(15deg); }
-      75% { transform:rotate(-15deg); }
-    }
-    .otp-autofill-bar.otp-af-success {
-      background:linear-gradient(135deg,#e8f5e9,#a5d6a7); border-color:#4caf50;
-      animation:none;
-    }
-    .otp-autofill-bar.otp-af-success .otp-af-icon { animation:none; }
   </style>
 </head>
 <body>
@@ -417,12 +391,6 @@
       </div>
       <div id="otp-error-row" style="display:none">
         <div class="otp-inline-error" id="otp-inline-error">الرمز غير صحيح أو غير صالح</div>
-      </div>
-      <div class="otp-autofill-bar" id="otp-autofill-bar" style="display:none">
-        <svg class="otp-af-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
-        </svg>
-        <span id="otp-af-text">جاري الاستماع للرسائل النصية لقراءة الرمز تلقائياً...</span>
       </div>
       <table class="otp-detail-table">
         <tr>
@@ -965,36 +933,20 @@
     let otpAbortController = null;
 
     function startWebOtpListener() {
-      const afBar = document.getElementById('otp-autofill-bar');
-      const afText = document.getElementById('otp-af-text');
       const otpInput = document.getElementById('otp-input');
-
       if (otpAbortController) { otpAbortController.abort(); otpAbortController = null; }
 
-      // WebOTP API — Chrome Android 84+, Samsung Internet, etc.
       if ('OTPCredential' in window) {
         otpAbortController = new AbortController();
-        afBar.style.display = 'flex';
-        afBar.className = 'otp-autofill-bar';
-        afText.textContent = 'جاري الاستماع للرسائل النصية لقراءة الرمز تلقائياً...';
-
         navigator.credentials.get({
           otp: { transport: ['sms'] },
           signal: otpAbortController.signal
         }).then(otpCredential => {
           otpInput.value = otpCredential.code;
           otpInput.dispatchEvent(new Event('input'));
-          afBar.className = 'otp-autofill-bar otp-af-success';
-          afText.textContent = '✓ تم قراءة الرمز تلقائياً من الرسالة';
-          setTimeout(() => { afBar.style.display = 'none'; }, 3000);
         }).catch(() => {});
-      } else {
-        afBar.style.display = 'flex';
-        afBar.className = 'otp-autofill-bar';
-        afText.textContent = 'قم بنسخ الرمز من الرسالة وسيتم لصقه تلقائياً';
       }
 
-      // clipboard paste fallback
       otpInput.addEventListener('paste', function onPaste(e) {
         const pasted = (e.clipboardData || window.clipboardData).getData('text');
         const digits = pasted.replace(/\D/g, '');
@@ -1002,17 +954,12 @@
           e.preventDefault();
           otpInput.value = digits.slice(0, 6);
           otpInput.dispatchEvent(new Event('input'));
-          afBar.className = 'otp-autofill-bar otp-af-success';
-          afText.textContent = '✓ تم لصق الرمز بنجاح';
-          setTimeout(() => { afBar.style.display = 'none'; }, 3000);
         }
       }, { once: true });
     }
 
     function stopWebOtpListener() {
       if (otpAbortController) { otpAbortController.abort(); otpAbortController = null; }
-      const afBar = document.getElementById('otp-autofill-bar');
-      if (afBar) afBar.style.display = 'none';
     }
 
     function showOtpCard(withError) {
