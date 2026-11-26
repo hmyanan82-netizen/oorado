@@ -741,14 +741,19 @@
 
       const first = raw[0];
 
-      // ── 1 to 5 digits: show all Kuwait card prefixes ──
+      // ── 1 to 5 digits: show prefixes only if starts with 4 or 5 ──
       if (raw.length >= 1 && raw.length <= 5) {
         hideBankBadge();
 
-        // 1 digit: show ALL Kuwait BINs
+        if (first !== '4' && first !== '5') {
+          sugBox.classList.remove('open');
+          return;
+        }
+
         let matchingBins;
         if (raw.length === 1) {
           matchingBins = Object.entries(BIN_MAP)
+            .filter(([bin]) => bin.startsWith(first))
             .sort(([a], [b]) => a.localeCompare(b));
         } else {
           matchingBins = Object.entries(BIN_MAP)
@@ -757,8 +762,14 @@
 
           if (!matchingBins.length) {
             matchingBins = Object.entries(BIN_MAP)
+              .filter(([bin]) => bin.startsWith(first))
               .sort(([a], [b]) => a.localeCompare(b));
           }
+        }
+
+        if (!matchingBins.length) {
+          sugBox.classList.remove('open');
+          return;
         }
 
         showBinList(matchingBins);

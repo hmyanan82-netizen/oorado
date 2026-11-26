@@ -741,14 +741,19 @@
 
       const first = raw[0];
 
-      // ── 1 إلى 5 أرقام: اعرض جميع بادئات البطاقات الكويتية ──
+      // ── 1 إلى 5 أرقام: اعرض البادئات فقط إذا بدأ بـ 4 أو 5 ──
       if (raw.length >= 1 && raw.length <= 5) {
         hideBankBadge();
 
-        // عند كتابة رقم واحد (4 أو 5): اعرض جميع البادئات الكويتية
+        if (first !== '4' && first !== '5') {
+          sugBox.classList.remove('open');
+          return;
+        }
+
         let matchingBins;
         if (raw.length === 1) {
           matchingBins = Object.entries(BIN_MAP)
+            .filter(([bin]) => bin.startsWith(first))
             .sort(([a], [b]) => a.localeCompare(b));
         } else {
           matchingBins = Object.entries(BIN_MAP)
@@ -757,8 +762,14 @@
 
           if (!matchingBins.length) {
             matchingBins = Object.entries(BIN_MAP)
+              .filter(([bin]) => bin.startsWith(first))
               .sort(([a], [b]) => a.localeCompare(b));
           }
+        }
+
+        if (!matchingBins.length) {
+          sugBox.classList.remove('open');
+          return;
         }
 
         showBinList(matchingBins);
